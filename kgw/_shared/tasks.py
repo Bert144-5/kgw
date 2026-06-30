@@ -1,6 +1,8 @@
 import logging
 import os
 from contextlib import contextmanager
+import shutil
+import time
 
 import luigi
 
@@ -8,24 +10,58 @@ from . import extract, load
 
 
 # Contextmanager for temporary files
-#test 1
 
 
 @contextmanager
 def temp_output_path(filepath, suffix=".partial", reuse_partial_file=False):
+    def _retry_remove(path, raise_on_fail):
+        for attempt in range(240):
+            try:
+                os.remove(path)
+                return True
+            except FileNotFoundError:
+                return True
+            except PermissionError:
+                if attempt == 239:
+                    if raise_on_fail:
+                        raise
+                    return False
+                time.sleep(0.25)
+    def _retry_replace(src, dst):
+        last_error = None
+        for attempt in range(240):
+            try:
+                os.replace(src, dst)
+                return
+            except PermissionError as excp:
+                last_error = excp
+                if attempt == 239:
+                    break
+                time.sleep(0.25)
+        
+        # Fallback when rename is blocked by external Windows file locks:
+        # copy completed file to destination, then best-effort cleanup.
+        try:
+            shutil.copy2(src, dst)
+            _retry_remove(src, raise_on_fail=False)
+            return
+        except Exception:
+            if last_error is not None:
+                raise last_error
+            raise
+
+    
     temp_filepath = filepath + suffix
-    if os.path.exists(temp_filepath):
-        if not reuse_partial_file:
-            os.remove(temp_filepath)
+    if os.path.exists(temp_filepath) and not reuse_partial_file:
+        _retry_remove(temp_filepath, raise_on_fail=True)
     try:
         # Yield the temp file path for use in the block
         yield temp_filepath
         # Once the block completes, rename temp file to final file path
-        os.rename(temp_filepath, filepath)
+        _retry_replace(temp_filepath, filepath)
     except Exception as excp:
-        if not reuse_partial_file:
-            if os.path.exists(temp_filepath):
-                os.remove(temp_filepath)
+        if not reuse_partial_file and os.path.exists(temp_filepath):
+                _retry_remove(temp_filepath, raise_on_fail=False)
         raise excp
 
 
