@@ -169,10 +169,13 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
         with _shared.tasks.temp_output_path(self.filepath) as sqlite_filepath:
             with sqlite3.connect(sqlite_filepath) as conn:
                 cursor = conn.cursor()
-                _shared.transform.create_sql_schema(cursor)
-                self._insert_nodes(conn, cursor)
-                self._insert_edges(conn, cursor)
-                conn.commit()
+                try:
+                    _shared.transform.create_sql_schema(cursor)
+                    self._insert_nodes(conn, cursor)
+                    self._insert_edges(conn, cursor)
+                    conn.commit()
+                finally:
+                    cursor.close()
         self._remove_input_csv_files()
 
     def _insert_nodes(self, conn, cursor):
