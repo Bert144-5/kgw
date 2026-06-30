@@ -1,8 +1,8 @@
 import logging
 import os
-from contextlib import contextmanager
 import shutil
 import time
+from contextlib import contextmanager
 
 import luigi
 
@@ -27,6 +27,7 @@ def temp_output_path(filepath, suffix=".partial", reuse_partial_file=False):
                         raise
                     return False
                 time.sleep(0.25)
+
     def _retry_replace(src, dst):
         last_error = None
         for attempt in range(240):
@@ -38,7 +39,7 @@ def temp_output_path(filepath, suffix=".partial", reuse_partial_file=False):
                 if attempt == 239:
                     break
                 time.sleep(0.25)
-        
+
         # Fallback when rename is blocked by external Windows file locks:
         # copy completed file to destination, then best-effort cleanup.
         try:
@@ -50,9 +51,9 @@ def temp_output_path(filepath, suffix=".partial", reuse_partial_file=False):
                 raise last_error
             raise
 
-    
     temp_filepath = filepath + suffix
     if os.path.exists(temp_filepath) and not reuse_partial_file:
+        # On Windows the file can be transiently locked by another process.
         _retry_remove(temp_filepath, raise_on_fail=True)
     try:
         # Yield the temp file path for use in the block
@@ -61,7 +62,7 @@ def temp_output_path(filepath, suffix=".partial", reuse_partial_file=False):
         _retry_replace(temp_filepath, filepath)
     except Exception as excp:
         if not reuse_partial_file and os.path.exists(temp_filepath):
-                _retry_remove(temp_filepath, raise_on_fail=False)
+            _retry_remove(temp_filepath, raise_on_fail=False)
         raise excp
 
 
