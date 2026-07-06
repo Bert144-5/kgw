@@ -125,7 +125,7 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
             VALUES (?, ?, ?)
         """
         skipped_keys = ["id", "category"]
-        with open(nodes_filepath, "r", newline="") as f:
+        with open(nodes_filepath, "r", newline="", encoding="utf-8") as f:
             reader = csv.reader(f, delimiter="\t")
             columns = next(reader)
             id_idx = columns.index("id")
@@ -159,7 +159,7 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
             VALUES (?, ?, ?, ?)
         """
         skipped_keys = ["subject", "object", "predicate"]
-        with open(edges_filepath, "r", newline="") as f:
+        with open(edges_filepath, "r", newline="", encoding="utf-8") as f:
             reader = csv.reader(f, delimiter="\t")
             columns = next(reader)
             source_id_idx = columns.index("subject")

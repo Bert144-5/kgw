@@ -2,7 +2,7 @@ import orjson
 
 
 def read_json_file(filepath):
-    with open(filepath, "rb") as f:
+    with open(filepath, "rb", encoding="utf-8") as f:
         data = orjson.loads(f.read())
     return data
 

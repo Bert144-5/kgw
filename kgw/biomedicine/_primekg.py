@@ -160,7 +160,7 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
         for target in self.input()["annotation_files"]:
             filepath = target.path
 
-            with open(filepath, newline="") as f:
+            with open(filepath, newline="", encoding="utf-8") as f:
                 reader = csv.reader(f, delimiter=",")
                 header = next(reader)
                 data_columns = header[1:]
@@ -183,7 +183,7 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
             VALUES (?, ?, ?)
         """
         seen_node_ids = set()
-        with open(kg_filepath, "r", newline="") as csvfile:
+        with open(kg_filepath, "r", newline="", encoding="utf-8") as csvfile:
             reader = csv.reader(csvfile, delimiter=",")
             columns = next(reader)
             x_index_idx = columns.index("x_index")
@@ -256,7 +256,7 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
             INSERT INTO edges (source_id, target_id, type, properties)
             VALUES (?, ?, ?, ?)
         """
-        with open(kg_filepath, "r", newline="") as csvfile:
+        with open(kg_filepath, "r", newline="", encoding="utf-8") as csvfile:
             reader = csv.reader(csvfile, delimiter=",")
             columns = next(reader)
             relation_idx = columns.index("relation")

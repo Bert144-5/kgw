@@ -378,7 +378,7 @@ def sqlite_to_graphml(db_filepath, graphml_filepath, batch_size=10_000):
             return item_xml
 
     with sqlite3.connect(db_filepath) as conn:
-        with open(graphml_filepath, "w") as f:
+        with open(graphml_filepath, "w", encoding="utf-8") as f:
             cursor = conn.cursor()
 
             # Head
