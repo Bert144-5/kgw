@@ -108,11 +108,14 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
     def run(self):
         with _shared.tasks.temp_output_path(self.filepath) as sqlite_filepath:
             with sqlite3.connect(sqlite_filepath) as conn:
-                cursor = conn.cursor()
-                _shared.transform.create_sql_schema(cursor)
-                self._insert_nodes(conn, cursor)
-                self._insert_edges(conn, cursor)
-                conn.commit()
+                try:
+                    cursor = conn.cursor()
+                    _shared.transform.create_sql_schema(cursor)
+                    self._insert_nodes(conn, cursor)
+                    self._insert_edges(conn, cursor)
+                    conn.commit()
+                finally:
+                    cursor.close()
         self._remove_decompressed_input_files()
 
     def _insert_nodes(self, conn, cursor):
@@ -122,7 +125,7 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
             VALUES (?, ?, ?)
         """
         skipped_keys = ["id", "category"]
-        with open(nodes_filepath, "r", newline="") as f:
+        with open(nodes_filepath, "r", newline="", encoding="utf-8") as f:
             reader = csv.reader(f, delimiter="\t")
             columns = next(reader)
             id_idx = columns.index("id")
@@ -156,7 +159,7 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
             VALUES (?, ?, ?, ?)
         """
         skipped_keys = ["subject", "object", "predicate"]
-        with open(edges_filepath, "r", newline="") as f:
+        with open(edges_filepath, "r", newline="", encoding="utf-8") as f:
             reader = csv.reader(f, delimiter="\t")
             columns = next(reader)
             source_id_idx = columns.index("subject")
