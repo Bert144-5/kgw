@@ -70,11 +70,14 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
     def run(self):
         with _shared.tasks.temp_output_path(self.filepath) as sqlite_filepath:
             with sqlite3.connect(sqlite_filepath) as conn:
-                cursor = conn.cursor()
-                _shared.transform.create_sql_schema(cursor)
-                self._insert_nodes(conn, cursor)
-                self._insert_edges(conn, cursor)
-                conn.commit()
+                try:
+                    cursor = conn.cursor()
+                    _shared.transform.create_sql_schema(cursor)
+                    self._insert_nodes(conn, cursor)
+                    self._insert_edges(conn, cursor)
+                    conn.commit()
+                finally:
+                    cursor.close()
 
     def _insert_nodes(self, conn, cursor):
         # Special aspects in handling the raw data

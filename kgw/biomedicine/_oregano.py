@@ -133,12 +133,15 @@ class CreateSqliteFile(_shared.tasks.ReportingTask):
     def run(self):
         with _shared.tasks.temp_output_path(self.filepath) as sqlite_filepath:
             with sqlite3.connect(sqlite_filepath) as conn:
-                cursor = conn.cursor()
-                self._prepare_annotations()
-                _shared.transform.create_sql_schema(cursor)
-                self._insert_nodes(conn, cursor)
-                self._insert_edges(conn, cursor)
-                conn.commit()
+                try:
+                    cursor = conn.cursor()
+                    self._prepare_annotations()
+                    _shared.transform.create_sql_schema(cursor)
+                    self._insert_nodes(conn, cursor)
+                    self._insert_edges(conn, cursor)
+                    conn.commit()
+                finally:
+                    cursor.close()
 
     @staticmethod
     def node_name_to_type(node_name):
